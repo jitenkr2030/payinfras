@@ -1,0 +1,66 @@
+# Local development docker-compose for PayInfras.
+# Starts the Django API on http://localhost:8000 with a Postgres + Redis backend.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: payinfras
+      POSTGRES_USER: payinfras
+      POSTGRES_PASSWORD: payinfras
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: .
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DJANGO_SECRET_KEY: dev-secret-change-me
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: payinfras
+      DB_USER: payinfras
+      DB_PASSWORD: payinfras
+      DB_HOST: db
+      DB_PORT: 5432
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      CELERY_TASK_ALWAYS_EAGER: "false"
+      PAYINFRAS_MOCK_PROVIDER: "true"
+      PAYINFRAS_CRED_KEY: payinfras-encryption-key-change-me
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py shell -c 'exec(open(\"scripts/seed_demo.py\").read())' &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+
+  worker:
+    build: .
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DJANGO_SECRET_KEY: dev-secret-change-me
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: payinfras
+      DB_USER: payinfras
+      DB_PASSWORD: payinfras
+      DB_HOST: db
+      DB_PORT: 5432
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      CELERY_TASK_ALWAYS_EAGER: "false"
+    command: celery -A config.celery_app worker --loglevel=info
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  pgdata:

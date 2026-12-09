@@ -1,0 +1,4 @@
+# Top-level entry point so `pip install -r requirements.txt` works.
+# Devs usually want the dev extras, so this pulls in requirements/dev.txt
+# (which itself pulls in requirements/base.txt).
+-r requirements/dev.txt

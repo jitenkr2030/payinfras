@@ -1,0 +1,1 @@
+"""PayInfras Django applications."""

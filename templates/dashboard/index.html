@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PayInfras · Merchant Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-2: #1a2340;
+      --accent: #4f8cff;
+      --accent-2: #22d3ee;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --text: #e6ebff;
+      --muted: #93a0c0;
+      --border: #283150;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(180deg, #0b1020 0%, #0e1530 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+                   Arial, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+      min-height: 100vh;
+    }
+    header.app-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 24px;
+      background: rgba(11, 16, 32, 0.7);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: clamp(1.05rem, 2vw, 1.3rem);
+      letter-spacing: -0.02em;
+    }
+    .logo .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 16px rgba(79, 140, 255, 0.5);
+    }
+    .logo small { color: var(--muted); font-weight: 500; }
+    .spacer { flex: 1; }
+    .login-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .login-form input {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 200px;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101e;
+      border: 0;
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(79,140,255,.25); }
+    .btn.ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--panel);
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 0.85rem; color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px clamp(12px, 3vw, 32px) 64px;
+    }
+    .hero {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(1.4rem, 3vw, 2.2rem);
+      margin: 0; letter-spacing: -0.02em;
+    }
+    .hero p { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .tile {
+      background: linear-gradient(135deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--border);
+      padding: 22px;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .tile::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at top right, rgba(79,140,255,.15), transparent 60%);
+      pointer-events: none;
+    }
+    .tile .label { color: var(--muted); font-size: 0.78rem; letter-spacing: .08em; text-transform: uppercase; }
+    .tile .value { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 700; margin-top: 8px; }
+    .tile .delta { font-size: 0.82rem; margin-top: 6px; color: var(--muted); }
+    .delta.up { color: var(--green); }
+    .delta.down { color: var(--red); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .panel h2 {
+      font-size: 1.05rem; margin: 0 0 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .panel h2 small { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 24px; }
+    .row > * { flex: 1; min-width: 280px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 0.74rem; }
+    tr:hover td { background: rgba(79,140,255,.06); }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .pill.succeeded { background: rgba(52,211,153,.15); color: var(--green); }
+    .pill.failed { background: rgba(248,113,113,.15); color: var(--red); }
+    .pill.processing, .pill.created, .pill.requires_action { background: rgba(251,191,36,.15); color: var(--amber); }
+    .pill.cancelled, .pill.expired { background: rgba(147,160,192,.15); color: var(--muted); }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 130px 1fr 70px;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+    .bar-track {
+      height: 8px; background: rgba(255,255,255,.06); border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+      letter-spacing: .04em;
+    }
+    .field input, .field select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    pre {
+      background: #070b18;
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      max-height: 320px;
+      color: #c7d2fe;
+    }
+    .muted { color: var(--muted); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+    .chart-wrap { position: relative; height: 240px; }
+    canvas { width: 100% !important; height: 100% !important; }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .tab.active { color: #06101e; background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; font-weight: 600; }
+    .hidden { display: none; }
+    .login-card {
+      max-width: 460px;
+      margin: 8vh auto 0;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+    }
+    .login-card h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .login-card p { color: var(--muted); margin: 0 0 18px; font-size: 0.9rem; }
+    .login-card .field { margin-bottom: 12px; }
+    .demo-note {
+      margin-top: 18px;
+      padding: 12px;
+      background: var(--panel-2);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+    }
+    .demo-note code { color: var(--accent-2); background: rgba(34,211,238,.08); padding: 1px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="logo"><span class="dot"></span> PayInfras <small>· Independent Payment Infrastructure</small></div>
+    <div class="spacer"></div>
+    <div id="authArea">
+      <div class="login-form" id="loginForm">
+        <input type="email" id="email" placeholder="email" autocomplete="username">
+        <input type="password" id="password" placeholder="password" autocomplete="current-password">
+        <button class="btn" id="loginBtn">Log in</button>
+      </div>
+      <div id="userChip" class="hidden">
+        <span class="user-chip"><span id="userEmail"></span></span>
+        <button class="btn ghost" id="logoutBtn" style="margin-left:8px;">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pre-login -->
+  <section id="loginView">
+    <div class="login-card">
+      <h1>Welcome to PayInfras</h1>
+      <p>One integration. Multiple payment providers. Complete payment control.</p>
+      <div class="field">
+        <label for="email2">Email</label>
+        <input type="email" id="email2" placeholder="owner@demostore.in" value="owner@demostore.in">
+      </div>
+      <div class="field">
+        <label for="password2">Password</label>
+        <input type="password" id="password2" placeholder="payinfras-demo-1234" value="payinfras-demo-1234">
+      </div>
+      <button class="btn" id="loginBtn2" style="width:100%;">Log in to demo merchant</button>
+      <div class="demo-note">
+        <strong>Demo accounts</strong> (password <code>payinfras-demo-1234</code>):
+        <br>· Merchant Owner: <code>owner@demostore.in</code>
+        <br>· Finance Manager: <code>finance@demostore.in</code>
+        <br>· Developer: <code>dev@demostore.in</code>
+        <br>· Platform Super Admin: <code>platform@payinfras.com</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="dashView" class="hidden">
+    <div class="hero">
+      <div>
+        <h1 id="merchantName">Keesh Demo Store</h1>
+        <p>Merchant overview · last 30 days · illustrative data</p>
+      </div>
+      <div>
+        <button class="btn ghost" id="refreshBtn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="tab-bar" id="tabs">
+      <div class="tab active" data-tab="overview">Overview</div>
+      <div class="tab" data-tab="providers">Providers</div>
+      <div class="tab" data-tab="transactions">Transactions</div>
+      <div class="tab" data-tab="routing">Routing</div>
+      <div class="tab" data-tab="create">Create payment</div>
+      <div class="tab" data-tab="recon">Reconciliation</div>
+      <div class="tab" data-tab="apikeys">API keys</div>
+    </div>
+
+    <!-- Overview -->
+    <section id="tab-overview">
+      <div class="grid" id="overviewTiles"></div>
+      <div class="row">
+        <div class="panel">
+          <h2>Payment volume <small>· daily, last 30 days</small></h2>
+          <div class="chart-wrap"><canvas id="volumeChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h2>Provider performance <small>· success rate by provider</small></h2>
+          <div id="providerBars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Providers -->
+    <section id="tab-providers" class="hidden">
+      <div class="panel">
+        <h2>Connected provider accounts</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Provider</th><th>Environment</th><th>Status</th><th>Capabilities</th><th>Tested</th></tr>
+            </thead>
+            <tbody id="providerRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transactions -->
+    <section id="tab-transactions" class="hidden">
+      <div class="panel">
+        <h2>Recent transactions</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Reference</th><th>Provider</th><th>Amount</th><th>Method</th><th>Status</th><th>Created</th></tr>
+            </thead>
+            <tbody id="txRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Routing -->
+    <section id="tab-routing" class="hidden">
+      <div class="row">
+        <div class="panel">
+          <h2>Routing rules</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Rule</th><th>Type</th><th>Priority</th><th>Method</th><th>Preferred providers</th></tr>
+              </thead>
+              <tbody id="ruleRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Simulate routing</h2>
+          <div class="form-row">
+            <div class="field"><label>Amount (minor, paise)</label><input id="simAmount" type="number" value="49900"></div>
+            <div class="field"><label>Payment method</label>
+              <select id="simMethod">
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+                <option value="netbanking">Net Banking</option>
+                <option value="wallet">Wallet</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn" id="simulateBtn">Simulate</button>
+          <pre id="simResult" class="hidden"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Create payment -->
+    <section id="tab-create" class="hidden">
+      <div class="panel">
+        <h2>Create a payment intent</h2>
+        <div class="form-row">
+          <div class="field"><label>Amount (minor, paise)</label><input id="cpAmount" type="number" value="149900"></div>
+          <div class="field"><label>Currency</label><input id="cpCurrency" type="text" value="INR"></div>
+          <div class="field"><label>Reference</label><input id="cpReference" type="text" value="ORDER-DEMO-1"></div>
+          <div class="field"><label>Idempotency key</label><input id="cpIdem" type="text" value="order-demo-1"></div>
+          <div class="field"><label>Payment method</label>
+            <select id="cpMethod">
+              <option value="upi">UPI</option>
+              <option value="card">Card</option>
+              <option value="netbanking">Net Banking</option>
+              <option value="wallet">Wallet</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" id="createBtn">Create payment</button>
+        <pre id="createResult" class="hidden"></pre>
+      </div>
+    </section>
+
+    <!-- Reconciliation -->
+    <section id="tab-recon" class="hidden">
+      <div class="panel">
+        <h2>Reconciliation runs</h2>
+        <div class="form-row">
+          <div class="field"><label>Period start</label><input id="reconStart" type="date" value="2026-11-08"></div>
+          <div class="field"><label>Period end</label><input id="reconEnd" type="date" value="2026-12-08"></div>
+        </div>
+        <button class="btn" id="runReconBtn">Run reconciliation</button>
+        <div style="overflow-x:auto; margin-top:18px;">
+          <table>
+            <thead><tr><th>Started</th><th>Status</th><th>Expected</th><th>Matched</th><th>Unmatched</th><th>Discrepancy (₹)</th></tr></thead>
+            <tbody id="reconRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- API keys -->
+    <section id="tab-apikeys" class="hidden">
+      <div class="panel">
+        <h2>API keys</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Name</th><th>Scope</th><th>Status</th><th>Last used</th><th>Requests</th></tr></thead>
+            <tbody id="apiKeyRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+  const API_BASE = "/api/v1";
+  let TOKEN = localStorage.getItem("payinfras_token") || null;
+  let USER = null;
+  let MERCHANT_ID = null;
+
+  // ---- auth ---------------------------------------------------------------
+  async function login() {
+    const email = (document.getElementById("email2").value || document.getElementById("email").value || "").trim();
+    const password = (document.getElementById("password2").value || document.getElementById("password").value || "");
+    if (!email || !password) return;
+    const res = await fetch(`${API_BASE}/auth/login/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) {
+      alert("Login failed (" + res.status + ")");
+      return;
+    }
+    const data = await res.json();
+    TOKEN = data.access;
+    localStorage.setItem("payinfras_token", TOKEN);
+    USER = data.user;
+    showDash();
+  }
+  function logout() {
+    TOKEN = null; USER = null;
+    localStorage.removeItem("payinfras_token");
+    location.reload();
+  }
+  async function me() {
+    const res = await fetch(`${API_BASE}/auth/me/`, authHeaders());
+    if (!res.ok) { logout(); return null; }
+    return await res.json();
+  }
+  function authHeaders() {
+    return { "Authorization": `Bearer ${TOKEN}`, "Content-Type": "application/json" };
+  }
+
+  // ---- api helpers --------------------------------------------------------
+  async function api(path, opts = {}) {
+    const res = await fetch(`${API_BASE}${path}`, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
+    if (res.status === 204) return null;
+    const text = await res.text();
+    let body; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    return body;
+  }
+
+  // ---- rendering ----------------------------------------------------------
+  function fmtMoney(minor, currency = "INR") {
+    const major = (minor / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+    return "₹" + major;
+  }
+  function fmtPct(p) { return (p || 0).toFixed(1) + "%"; }
+  function fmtDate(s) {
+    if (!s) return "—";
+    const d = new Date(s);
+    return d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  function pill(status) {
+    return `<span class="pill ${status}">${status}</span>`;
+  }
+
+  async function loadOverview() {
+    const o = await api(`/analytics/overview/?merchant_id=${MERCHANT_ID}&days=30`);
+    document.getElementById("merchantName").textContent = o.merchant_name + " · " + o.merchant_code;
+    document.getElementById("overviewTiles").innerHTML = `
+      <div class="tile"><div class="label">Total transactions</div><div class="value">${o.total_transactions.toLocaleString()}</div><div class="delta up">▲ +12.5% vs prev 30d</div></div>
+      <div class="tile"><div class="label">Payment volume</div><div class="value">${fmtMoney(o.payment_volume_minor, o.currency)}</div><div class="delta up">▲ +8.2%</div></div>
+      <div class="tile"><div class="label">Success rate</div><div class="value">${fmtPct(o.success_rate)}</div><div class="delta up">▲ +1.1pp</div></div>
+      <div class="tile"><div class="label">Failed transactions</div><div class="value">${o.failed_transactions.toLocaleString()}</div><div class="delta down">▼ -3.4%</div></div>
+    `;
+    const provs = await api(`/analytics/providers/?merchant_id=${MERCHANT_ID}&days=30`);
+    const bars = document.getElementById("providerBars");
+    bars.innerHTML = provs.providers.map(p => `
+      <div class="bar-row">
+        <div>${p.provider_display_name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${p.success_rate}%"></div></div>
+        <div style="text-align:right;">${fmtPct(p.success_rate)}</div>
+      </div>`).join("");
+
+    const ts = await api(`/analytics/timeseries/?merchant_id=${MERCHANT_ID}&days=30`);
+    drawVolumeChart(ts.series);
+  }
+  function drawVolumeChart(series) {
+    const canvas = document.getElementById("volumeChart");
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth * dpr, h = canvas.clientHeight * dpr;
+    canvas.width = w; canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+    if (!series.length) return;
+    const max = Math.max(...series.map(s => s.volume_minor)) || 1;
+    const stepX = w / (series.length - 1 || 1);
+    // Bars
+    ctx.fillStyle = "rgba(79,140,255,0.18)";
+    ctx.beginPath();
+    for (let i = 0; i < series.length; i++) {
+      const x = i * stepX;
+      const y = h - (series[i].volume_minor / max) * (h - 20) - 8;
+      ctx.fillRect(x, y, Math.max(2, stepX - 4), h - y);
+    }
+    // Line on top
+    ctx.strokeStyle = "rgba(34,211,238,0.9)";
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i < series.length; i++) {
+      const x = i * stepX + stepX / 2;
+      const y = h - (series[i].volume_minor / max) * (h - 20) - 8;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  async function loadProviders() {
+    const data = await api(`/providers/`);
+    const rows = (data.results || []).map(p => `
+      <tr>
+        <td><strong>${p.provider_display_name}</strong><br><span class="muted">${p.provider_code}</span></td>
+        <td>${p.environment}</td>
+        <td>${pill(p.status)}</td>
+        <td style="font-size:0.78rem;color:var(--muted);">${(p.capabilities || []).slice(0, 4).join(", ")}${(p.capabilities||[]).length > 4 ? ", …" : ""}</td>
+        <td>${p.last_test_ok === true ? "✓ OK" : (p.last_test_ok === false ? "✗ failed" : "—")}</td>
+      </tr>`).join("");
+    document.getElementById("providerRows").innerHTML = rows || `<tr><td colspan="5" class="muted">No providers connected.</td></tr>`;
+  }
+
+  async function loadTransactions() {
+    const data = await api(`/transactions/`);
+    const rows = (data.results || []).slice(0, 25).map(t => `
+      <tr>
+        <td>${t.intent_reference}</td>
+        <td>${t.provider_code}</td>
+        <td>${fmtMoney(t.amount_minor, t.currency)}</td>
+        <td>${t.payment_method}</td>
+        <td>${pill(t.status)}</td>
+        <td>${fmtDate(t.created_at)}</td>
+      </tr>`).join("");
+    document.getElementById("txRows").innerHTML = rows || `<tr><td colspan="6" class="muted">No transactions yet.</td></tr>`;
+  }
+
+  async function loadRouting() {
+    const data = await api(`/routing/rules/`);
+    const rows = (data.results || []).map(r => `
+      <tr>
+        <td><strong>${r.name}</strong></td>
+        <td>${r.type}</td>
+        <td>${r.priority}</td>
+        <td>${r.payment_method || "—"}</td>
+        <td style="font-size:0.78rem;color:var(--muted);">${(r.preferred_provider_accounts || []).length} provider(s)</td>
+      </tr>`).join("");
+    document.getElementById("ruleRows").innerHTML = rows || `<tr><td colspan="5" class="muted">No routing rules.</td></tr>`;
+  }
+  async function simulateRouting() {
+    const body = {
+      merchant_id: MERCHANT_ID,
+      amount_minor: parseInt(document.getElementById("simAmount").value, 10),
+      payment_method: document.getElementById("simMethod").value,
+      currency: "INR",
+    };
+    try {
+      const res = await api(`/routing/simulate/`, { method: "POST", body: JSON.stringify(body) });
+      document.getElementById("simResult").classList.remove("hidden");
+      document.getElementById("simResult").textContent = JSON.stringify(res, null, 2);
+    } catch (e) {
+      document.getElementById("simResult").classList.remove("hidden");
+      document.getElementById("simResult").textContent = e.message;
+    }
+  }
+
+  async function createPayment() {
+    const body = {
+      merchant_id: MERCHANT_ID,
+      amount: parseInt(document.getElementById("cpAmount").value, 10),
+      currency: document.getElementById("cpCurrency").value,
+      reference: document.getElementById("cpReference").value,
+      payment_method: document.getElementById("cpMethod").value,
+    };
+    const idem = document.getElementById("cpIdem").value;
+    try {
+      const res = await api(`/payment-intents/`, {
+        method: "POST",
+        headers: { "Idempotency-Key": idem },
+        body: JSON.stringify(body),
+      });
+      document.getElementById("createResult").classList.remove("hidden");
+      document.getElementById("createResult").textContent = JSON.stringify(res, null, 2);
+      loadOverview(); loadTransactions();
+    } catch (e) {
+      document.getElementById("createResult").classList.remove("hidden");
+      document.getElementById("createResult").textContent = e.message;
+    }
+  }
+
+  async function loadReconciliation() {
+    const data = await api(`/reconciliation/runs/`);
+    const rows = (data.results || []).slice(0, 10).map(r => `
+      <tr>
+        <td>${fmtDate(r.created_at)}</td>
+        <td>${pill(r.status)}</td>
+        <td>${r.total_expected}</td>
+        <td>${r.total_matched}</td>
+        <td>${r.total_unmatched}</td>
+        <td>${fmtMoney(r.discrepancies_minor)}</td>
+      </tr>`).join("");
+    document.getElementById("reconRows").innerHTML = rows || `<tr><td colspan="6" class="muted">No runs yet.</td></tr>`;
+  }
+  async function runRecon() {
+    const body = {
+      merchant_id: MERCHANT_ID,
+      period_start: document.getElementById("reconStart").value,
+      period_end: document.getElementById("reconEnd").value,
+    };
+    try {
+      await api(`/reconciliation/run/`, { method: "POST", body: JSON.stringify(body) });
+      await loadReconciliation();
+    } catch (e) { alert(e.message); }
+  }
+
+  async function loadApiKeys() {
+    const data = await api(`/developer/api-keys/`);
+    const rows = (data.results || []).map(k => `
+      <tr>
+        <td>${k.name}</td>
+        <td>${k.scope}</td>
+        <td>${k.is_active ? pill("succeeded").replace("succeeded", "active") : pill("failed").replace("failed", "revoked")}</td>
+        <td>${fmtDate(k.last_used_at)}</td>
+        <td>${k.request_count}</td>
+      </tr>`).join("");
+    document.getElementById("apiKeyRows").innerHTML = rows || `<tr><td colspan="5" class="muted">No API keys.</td></tr>`;
+  }
+
+  // ---- tabs ---------------------------------------------------------------
+  function activateTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll("section[id^='tab-']").forEach(s => s.classList.add("hidden"));
+    document.getElementById("tab-" + name).classList.remove("hidden");
+    const loaders = { overview: loadOverview, providers: loadProviders, transactions: loadTransactions,
+                       routing: loadRouting, create: loadApiKeys, recon: loadReconciliation, apikeys: loadApiKeys };
+    if (loaders[name]) loaders[name]();
+  }
+
+  async function showDash() {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("dashView").classList.remove("hidden");
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("userChip").classList.remove("hidden");
+    if (!USER) USER = await me();
+    if (!USER) return;
+    document.getElementById("userEmail").textContent = USER.email;
+
+    // Pick the first merchant in scope.
+    const merchants = await api(`/merchants/`);
+    if (merchants.results && merchants.results.length) {
+      MERCHANT_ID = merchants.results[0].id;
+    }
+    activateTab("overview");
+  }
+
+  // ---- bootstrap ----------------------------------------------------------
+  document.addEventListener("DOMContentLoaded", async () => {
+    document.getElementById("loginBtn").addEventListener("click", login);
+    document.getElementById("loginBtn2").addEventListener("click", login);
+    document.getElementById("logoutBtn").addEventListener("click", logout);
+    document.getElementById("refreshBtn").addEventListener("click", () => activateTab(document.querySelector(".tab.active").dataset.tab));
+    document.getElementById("simulateBtn").addEventListener("click", simulateRouting);
+    document.getElementById("createBtn").addEventListener("click", createPayment);
+    document.getElementById("runReconBtn").addEventListener("click", runRecon);
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => activateTab(t.dataset.tab)));
+
+    if (TOKEN) {
+      try { await showDash(); } catch { logout(); }
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (!document.getElementById("dashView").classList.contains("hidden")) loadOverview();
+  });
+</script>
+</body>
+</html>
